@@ -11,6 +11,14 @@ import { dirname } from 'node:path';
 import { z } from 'zod';
 import { writeFileAtomic } from './atomicWrite.js';
 
+export class ConfigFileCorruptError extends Error {
+  constructor(configPath: string, cause: unknown) {
+    const reason = cause instanceof Error ? cause.message : String(cause);
+    super(`Failed to parse config file ${configPath}: ${reason}`);
+    this.name = 'ConfigFileCorruptError';
+  }
+}
+
 const RegisteredServiceEntrySchema = z.object({
   baseApiUrl: z.string(),
   serviceFamily: z.string().optional(),
@@ -36,7 +44,8 @@ const ConfigFileSchema = z.object({
 
 /**
  * Read the raw config object from disk.
- * Returns an empty object if the file doesn't exist or is unparseable.
+ * Returns an empty object if the file doesn't exist.
+ * Throws ConfigFileCorruptError if the file exists but cannot be parsed.
  */
 function readConfigFile(configPath: string): Record<string, unknown> {
   if (!existsSync(configPath)) {
@@ -46,11 +55,14 @@ function readConfigFile(configPath: string): Record<string, unknown> {
     const content = readFileSync(configPath, 'utf-8');
     const data = JSON.parse(content) as unknown;
     if (typeof data !== 'object' || data === null) {
-      return {};
+      throw new ConfigFileCorruptError(configPath, 'file content is not a JSON object');
     }
     return data as Record<string, unknown>;
-  } catch {
-    return {};
+  } catch (error) {
+    if (error instanceof ConfigFileCorruptError) {
+      throw error;
+    }
+    throw new ConfigFileCorruptError(configPath, error);
   }
 }
 
@@ -73,8 +85,11 @@ export function loadRegisteredServices(
   try {
     const registeredServices = RegisteredServicesSchema.parse(raw.registeredServices ?? {});
     return new Map(Object.entries(registeredServices));
-  } catch {
-    return new Map();
+  } catch (error) {
+    if (error instanceof ConfigFileCorruptError) {
+      throw error;
+    }
+    throw new ConfigFileCorruptError(configPath, error);
   }
 }
 
@@ -83,7 +98,16 @@ export function saveRegisteredService(
   name: string,
   entry: RegisteredServiceEntry
 ): void {
-  const existingConfig = readConfigFile(configPath);
+  let existingConfig: Record<string, unknown>;
+  try {
+    existingConfig = readConfigFile(configPath);
+  } catch (error) {
+    if (error instanceof ConfigFileCorruptError) {
+      existingConfig = {};
+    } else {
+      throw error;
+    }
+  }
 
   const registeredServices =
     typeof existingConfig.registeredServices === 'object' &&
@@ -98,7 +122,16 @@ export function saveRegisteredService(
 }
 
 export function deleteRegisteredService(configPath: string, name: string): void {
-  const existingConfig = readConfigFile(configPath);
+  let existingConfig: Record<string, unknown>;
+  try {
+    existingConfig = readConfigFile(configPath);
+  } catch (error) {
+    if (error instanceof ConfigFileCorruptError) {
+      existingConfig = {};
+    } else {
+      throw error;
+    }
+  }
 
   const registeredServices =
     typeof existingConfig.registeredServices === 'object' &&
@@ -123,13 +156,25 @@ export function loadBrowserConfig(configPath: string): BrowserConfig | null {
       return null;
     }
     return configFile.browser;
-  } catch {
-    return null;
+  } catch (error) {
+    if (error instanceof ConfigFileCorruptError) {
+      throw error;
+    }
+    throw new ConfigFileCorruptError(configPath, error);
   }
 }
 
 export function saveBrowserConfig(configPath: string, config: BrowserConfig): void {
-  const existingConfig = readConfigFile(configPath);
+  let existingConfig: Record<string, unknown>;
+  try {
+    existingConfig = readConfigFile(configPath);
+  } catch (error) {
+    if (error instanceof ConfigFileCorruptError) {
+      existingConfig = {};
+    } else {
+      throw error;
+    }
+  }
   existingConfig.browser = config;
   writeConfigFile(configPath, existingConfig);
 }

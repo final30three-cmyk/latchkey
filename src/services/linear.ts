@@ -5,7 +5,7 @@
 import type { Response, BrowserContext } from 'playwright';
 import { ApiCredentials, AuthorizationBare } from '../apiCredentials.js';
 import { generateLatchkeyAppName, typeLikeHuman } from '../playwrightUtils.js';
-import { Service, BrowserFollowupServiceSession, LoginFailedError } from './core/base.js';
+import { Service, BrowserFollowupServiceSession, LoginFailedError, isBrowserClosedError } from './core/base.js';
 
 const DEFAULT_TIMEOUT_MS = 8000;
 
@@ -25,26 +25,26 @@ class LinearServiceSession extends BrowserFollowupServiceSession {
     // Otherwise it can contain many different things.
     if (request.url() === 'https://client-api.linear.app/graphql' && request.method() === 'POST') {
       if (response.status() === 200) {
-        try {
-          // Note: response.json() returns a Promise in Playwright
-          response
-            .json()
-            .then((jsonData: unknown) => {
-              const data = (jsonData as { data?: Record<string, unknown> }).data ?? {};
-              if (
-                Object.keys(data).some(
-                  (key) => key !== 'organizationMeta' && key !== 'trackAnonymousEvent'
-                )
-              ) {
-                this.isLoggedIn = true;
-              }
-            })
-            .catch(() => {
-              // Ignore JSON parse errors
-            });
-        } catch {
-          // Ignore errors
-        }
+        response
+          .json()
+          .then((jsonData: unknown) => {
+            const data = (jsonData as { data?: Record<string, unknown> }).data ?? {};
+            if (
+              Object.keys(data).some(
+                (key) => key !== 'organizationMeta' && key !== 'trackAnonymousEvent'
+              )
+            ) {
+              this.isLoggedIn = true;
+            }
+          })
+          .catch((error: unknown) => {
+            if (error instanceof Error && isBrowserClosedError(error)) {
+              return;
+            }
+            console.warn(
+              `Warning: Error reading Linear API response: ${error instanceof Error ? error.message : String(error)}`
+            );
+          });
       }
     }
   }

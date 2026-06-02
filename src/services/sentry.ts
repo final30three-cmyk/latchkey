@@ -36,15 +36,20 @@ export class Sentry extends Service {
 
     const result = runCaptured(allCurlArgs, 10);
 
-    try {
-      const data = JSON.parse(result.stdout) as { user?: unknown };
-      if (data.user) {
-        return ApiCredentialStatus.Valid;
-      }
+    if (result.returncode !== 0) {
       return ApiCredentialStatus.Invalid;
+    }
+
+    let data: { user?: unknown };
+    try {
+      data = JSON.parse(result.stdout) as { user?: unknown };
     } catch {
       return ApiCredentialStatus.Invalid;
     }
+    if (data.user) {
+      return ApiCredentialStatus.Valid;
+    }
+    return ApiCredentialStatus.Invalid;
   }
 }
 

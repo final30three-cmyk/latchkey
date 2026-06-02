@@ -233,13 +233,14 @@ export function refreshAccessToken(
     return null;
   }
 
+  let response: OAuthTokenResponse;
   try {
-    const response = JSON.parse(result.stdout) as OAuthTokenResponse;
-    if (!response.access_token) {
-      return null;
-    }
-    return response;
+    response = JSON.parse(result.stdout) as OAuthTokenResponse;
   } catch {
     return null;
   }
+  if (!response.access_token) {
+    return null;
+  }
+  return response;
 }
