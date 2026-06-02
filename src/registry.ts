@@ -2,7 +2,7 @@
  * Service registry for looking up services by name or URL.
  */
 
-import { loadRegisteredServices } from './configDataStore.js';
+import { loadRegisteredServices, ConfigFileCorruptError } from './configDataStore.js';
 import { RegisteredService } from './services/core/registered.js';
 import {
   Service,
@@ -106,16 +106,31 @@ export class Registry {
 }
 
 export function loadRegisteredServicesIntoRegistry(configPath: string, registry: Registry): void {
-  const entries = loadRegisteredServices(configPath);
+  let entries: ReadonlyMap<string, { baseApiUrl: string; serviceFamily?: string; loginUrl?: string }>;
+  try {
+    entries = loadRegisteredServices(configPath);
+  } catch (error) {
+    if (error instanceof ConfigFileCorruptError) {
+      console.warn(`Warning: ${error.message}. Registered services will not be loaded.`);
+      return;
+    }
+    throw error;
+  }
   for (const [name, entry] of entries) {
     let familyService: Service | undefined;
     if (entry.serviceFamily !== undefined) {
       familyService = registry.getByName(entry.serviceFamily) ?? undefined;
       if (familyService === undefined) {
+        console.warn(
+          `Warning: Skipping registered service '${name}': unknown service family '${entry.serviceFamily}'.`
+        );
         continue;
       }
     }
     if (registry.getByName(name) !== null) {
+      console.warn(
+        `Warning: Skipping registered service '${name}': a service with this name already exists.`
+      );
       continue;
     }
     const registeredService = new RegisteredService(

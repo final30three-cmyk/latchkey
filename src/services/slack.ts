@@ -84,14 +84,10 @@ class SlackServiceSession extends SimpleServiceSession {
     this.pendingDCookie = dCookie;
 
     // Extract token from response body (JSON embedded in HTML or raw JSON)
-    try {
-      const responseBody = await response.text();
-      const tokenMatch = /"api_token":"(xoxc-[a-zA-Z0-9-]+)"/.exec(responseBody);
-      if (tokenMatch?.[1]) {
-        return new SlackApiCredentials(tokenMatch[1], dCookie);
-      }
-    } catch {
-      // Ignore errors reading response body
+    const responseBody = await response.text();
+    const tokenMatch = /"api_token":"(xoxc-[a-zA-Z0-9-]+)"/.exec(responseBody);
+    if (tokenMatch?.[1]) {
+      return new SlackApiCredentials(tokenMatch[1], dCookie);
     }
 
     return null;
@@ -123,15 +119,20 @@ export class Slack extends Service {
       10
     );
 
-    try {
-      const data = JSON.parse(result.stdout) as { ok?: boolean };
-      if (data.ok) {
-        return ApiCredentialStatus.Valid;
-      }
+    if (result.returncode !== 0) {
       return ApiCredentialStatus.Invalid;
+    }
+
+    let data: { ok?: boolean };
+    try {
+      data = JSON.parse(result.stdout) as { ok?: boolean };
     } catch {
       return ApiCredentialStatus.Invalid;
     }
+    if (data.ok) {
+      return ApiCredentialStatus.Valid;
+    }
+    return ApiCredentialStatus.Invalid;
   }
 }
 

@@ -16,6 +16,8 @@ export { ApiCredentialStore, ApiCredentialStoreError } from './apiCredentialStor
 
 export { Config, CONFIG, InsecureFilePermissionsError } from './config.js';
 
+export { ConfigFileCorruptError } from './configDataStore.js';
+
 export { encrypt, decrypt, generateKey, EncryptionError, DecryptionError } from './encryption.js';
 
 export {

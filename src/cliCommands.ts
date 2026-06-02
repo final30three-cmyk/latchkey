@@ -16,6 +16,7 @@ import {
 } from './browserConfig.js';
 import { Config, CONFIG } from './config.js';
 import {
+  ConfigFileCorruptError,
   deleteRegisteredService,
   loadBrowserConfig,
   saveRegisteredService,
@@ -229,7 +230,16 @@ function getBrowserLaunchOptionsOrExit(deps: CliDependencies): {
   checkBrowserNotDisabledOrExit(deps);
   checkGraphicalEnvironmentOrExit(deps);
 
-  const browserConfig = loadBrowserConfig(deps.config.configPath);
+  let browserConfig;
+  try {
+    browserConfig = loadBrowserConfig(deps.config.configPath);
+  } catch (error) {
+    if (error instanceof ConfigFileCorruptError) {
+      deps.errorLog(`Error: ${error.message}`);
+      deps.exit(1);
+    }
+    throw error;
+  }
   if (!browserConfig) {
     deps.errorLog("Error: No browser configured. Run 'latchkey ensure-browser' first.");
     deps.exit(1);

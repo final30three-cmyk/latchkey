@@ -275,8 +275,13 @@ export abstract class SimpleServiceSession extends ServiceSession {
           this.apiCredentials = credentials;
         }
       })
-      .catch(() => {
-        // Ignore errors extracting credentials
+      .catch((error: unknown) => {
+        if (error instanceof Error && isBrowserClosedError(error)) {
+          return;
+        }
+        console.warn(
+          `Warning: Error extracting credentials from response: ${error instanceof Error ? error.message : String(error)}`
+        );
       });
   }
 
