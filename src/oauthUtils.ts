@@ -3,6 +3,7 @@
  */
 
 import * as http from 'node:http';
+import { randomBytes } from 'node:crypto';
 import { runCaptured } from './curl.js';
 import { LoginCancelledError, LoginFailedError } from './services/core/base.js';
 
@@ -31,11 +32,27 @@ export class OAuthCallbackServerTimeoutError extends Error {
   }
 }
 
+export class OAuthStateMismatchError extends Error {
+  constructor() {
+    super('OAuth state parameter mismatch — possible CSRF attack.');
+    this.name = 'OAuthStateMismatchError';
+  }
+}
+
 export interface OAuthCallbackServer {
   /** The port the server is listening on */
   port: number;
+  /** Cryptographically random state value to include in the authorization URL */
+  state: string;
   /** Promise that resolves with the authorization code when received */
   codePromise: Promise<string>;
+}
+
+/**
+ * Generate a cryptographically random state string for OAuth CSRF protection.
+ */
+export function generateOAuthState(): string {
+  return randomBytes(32).toString('hex');
 }
 
 /**
@@ -52,6 +69,7 @@ export function startOAuthCallbackServer(
   callbackPath = '/oauth2callback'
 ): Promise<OAuthCallbackServer> {
   const server = http.createServer();
+  const expectedState = generateOAuthState();
 
   return new Promise<OAuthCallbackServer>((resolveServer, rejectServer) => {
     server.on('error', (error) => {
@@ -97,8 +115,15 @@ export function startOAuthCallbackServer(
 
           if (parsedUrl.pathname === callbackPath) {
             const code = parsedUrl.searchParams.get('code') ?? undefined;
+            const returnedState = parsedUrl.searchParams.get('state') ?? undefined;
 
-            if (code) {
+            if (returnedState !== expectedState) {
+              res.writeHead(403, { 'Content-Type': 'text/plain' });
+              res.end('State mismatch');
+              signal?.removeEventListener('abort', abortHandler);
+              cleanup();
+              reject(new OAuthStateMismatchError());
+            } else if (code) {
               res.writeHead(200, { 'Content-Type': 'text/plain' });
               res.end('OK');
               signal?.removeEventListener('abort', abortHandler);
@@ -130,7 +155,7 @@ export function startOAuthCallbackServer(
         });
       });
 
-      resolveServer({ port, codePromise });
+      resolveServer({ port, state: expectedState, codePromise });
     });
   });
 }
