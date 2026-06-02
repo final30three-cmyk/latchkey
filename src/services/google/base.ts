@@ -29,6 +29,7 @@ import {
   LoginFailedError,
   LoginCancelledError,
   isBrowserClosedError,
+  getFirstPageOrThrow,
 } from '../core/base.js';
 import type { EncryptedStorage } from '../../encryptedStorage.js';
 
@@ -334,10 +335,7 @@ class GoogleServiceSession extends BrowserFollowupServiceSession {
     context: BrowserContext,
     oldCredentials?: ApiCredentials
   ): Promise<ApiCredentials | null> {
-    const page = context.pages()[0];
-    if (!page) {
-      throw new LoginFailedError('No page available in browser context.');
-    }
+    const page = getFirstPageOrThrow(context);
 
     if (!(oldCredentials instanceof OAuthCredentials)) {
       throw new LoginFailedError(
@@ -471,10 +469,6 @@ export abstract class GoogleService extends Service {
   readonly loginUrl = 'https://console.cloud.google.com/';
 
   protected abstract readonly config: GoogleServiceConfig;
-
-  setCredentialsExample(serviceName: string): string {
-    return `latchkey auth set ${serviceName} -H "Authorization: Bearer <token>"`;
-  }
 
   override getSession(): GoogleServiceSession {
     return new GoogleServiceSession(this, this.config);

@@ -8,10 +8,6 @@ export class Figma extends Service {
   readonly info = 'https://www.figma.com/developers/api.';
 
   readonly credentialCheckCurlArguments = ['https://api.figma.com/v1/me'] as const;
-
-  setCredentialsExample(serviceName: string): string {
-    return `latchkey auth set ${serviceName} -H "Authorization: Bearer <token>"`;
-  }
 }
 
 export const FIGMA = new Figma();

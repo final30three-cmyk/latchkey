@@ -46,11 +46,11 @@ export class RegisteredService extends Service {
     return ApiCredentialStatus.Unknown;
   }
 
-  setCredentialsExample(serviceName: string): string {
+  override setCredentialsExample(serviceName: string): string {
     if (this.familyService !== undefined) {
       return this.familyService.setCredentialsExample(serviceName);
     }
-    return `latchkey auth set ${serviceName} -H "Authorization: Bearer <token>"`;
+    return super.setCredentialsExample(serviceName);
   }
 
   override getCredentialsNoCurl(arguments_: readonly string[]): ApiCredentials {

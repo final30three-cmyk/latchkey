@@ -12,10 +12,6 @@ export class Zoom extends Service {
     'Content-Type: application/json',
     'https://api.zoom.us/v2/users?page_size=1',
   ] as const;
-
-  setCredentialsExample(serviceName: string): string {
-    return `latchkey auth set ${serviceName} -H "Authorization: Bearer <token>"`;
-  }
 }
 
 export const ZOOM = new Zoom();

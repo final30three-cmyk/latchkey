@@ -8,10 +8,6 @@ export class Coolify extends Service {
   readonly info = 'https://coolify.io/docs/llms.txt';
 
   readonly credentialCheckCurlArguments = ['https://app.coolify.io/api/v1/version'] as const;
-
-  setCredentialsExample(serviceName: string): string {
-    return `latchkey auth set ${serviceName} -H "Authorization: Bearer <token>"`;
-  }
 }
 
 export const COOLIFY = new Coolify();

@@ -9,9 +9,13 @@ export {
   BrowserFollowupServiceSession,
 } from './core/base.js';
 export {
+  DEFAULT_TIMEOUT_MS,
   LoginCancelledError,
   LoginFailedError,
   NoCurlCredentialsNotSupportedError,
+  checkApiCredentialsViaJson,
+  getFirstPageOrThrow,
+  requireNonEmptyToken,
 } from './core/base.js';
 export { RegisteredService } from './core/registered.js';
 

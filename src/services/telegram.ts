@@ -63,7 +63,7 @@ export class Telegram extends Service {
 
   readonly credentialCheckCurlArguments = [`${BASE_API_URL}getMe`] as const;
 
-  setCredentialsExample(serviceName: string): string {
+  override setCredentialsExample(serviceName: string): string {
     return `latchkey auth set-nocurl ${serviceName} <bot-token>`;
   }
 

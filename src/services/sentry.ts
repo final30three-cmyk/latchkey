@@ -1,10 +1,5 @@
-import {
-  ApiCredentialStatus,
-  type ApiCredentials,
-  ApiCredentialsUsageError,
-} from '../apiCredentials.js';
-import { runCaptured } from '../curl.js';
-import { Service } from './core/base.js';
+import { ApiCredentialStatus, type ApiCredentials } from '../apiCredentials.js';
+import { Service, checkApiCredentialsViaJson } from './core/base.js';
 
 export class Sentry extends Service {
   readonly name = 'sentry';
@@ -19,32 +14,8 @@ export class Sentry extends Service {
     'https://sentry.io/api/0/',
   ] as const;
 
-  setCredentialsExample(serviceName: string): string {
-    return `latchkey auth set ${serviceName} -H "Authorization: Bearer <token>"`;
-  }
-
   override checkApiCredentials(apiCredentials: ApiCredentials): ApiCredentialStatus {
-    let allCurlArgs: readonly string[];
-    try {
-      allCurlArgs = apiCredentials.injectIntoCurlCall(['-s', ...this.credentialCheckCurlArguments]);
-    } catch (error) {
-      if (error instanceof ApiCredentialsUsageError) {
-        return ApiCredentialStatus.Missing;
-      }
-      throw error;
-    }
-
-    const result = runCaptured(allCurlArgs, 10);
-
-    try {
-      const data = JSON.parse(result.stdout) as { user?: unknown };
-      if (data.user) {
-        return ApiCredentialStatus.Valid;
-      }
-      return ApiCredentialStatus.Invalid;
-    } catch {
-      return ApiCredentialStatus.Invalid;
-    }
+    return checkApiCredentialsViaJson(this, apiCredentials, (data) => Boolean(data.user));
   }
 }
 

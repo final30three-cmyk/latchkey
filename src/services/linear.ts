@@ -5,9 +5,13 @@
 import type { Response, BrowserContext } from 'playwright';
 import { ApiCredentials, AuthorizationBare } from '../apiCredentials.js';
 import { generateLatchkeyAppName, typeLikeHuman } from '../playwrightUtils.js';
-import { Service, BrowserFollowupServiceSession, LoginFailedError } from './core/base.js';
-
-const DEFAULT_TIMEOUT_MS = 8000;
+import {
+  Service,
+  BrowserFollowupServiceSession,
+  DEFAULT_TIMEOUT_MS,
+  getFirstPageOrThrow,
+  requireNonEmptyToken,
+} from './core/base.js';
 
 // URL for creating a new personal API key (also used as login URL)
 const LINEAR_NEW_API_KEY_URL = 'https://linear.app/imbue/settings/account/security/api-keys/new';
@@ -57,10 +61,7 @@ class LinearServiceSession extends BrowserFollowupServiceSession {
     context: BrowserContext,
     _oldCredentials?: ApiCredentials
   ): Promise<ApiCredentials | null> {
-    const page = context.pages()[0];
-    if (!page) {
-      throw new LoginFailedError('No page available in browser context.');
-    }
+    const page = getFirstPageOrThrow(context);
 
     await page.goto(LINEAR_NEW_API_KEY_URL);
 
@@ -80,9 +81,7 @@ class LinearServiceSession extends BrowserFollowupServiceSession {
     await tokenElement.waitFor({ timeout: DEFAULT_TIMEOUT_MS });
 
     const token = await tokenElement.textContent();
-    if (token === null || token === '') {
-      throw new LoginFailedError('Failed to extract token from Linear.');
-    }
+    requireNonEmptyToken(token, 'Linear');
 
     await page.close();
 
@@ -107,7 +106,7 @@ export class Linear extends Service {
     'https://api.linear.app/graphql',
   ] as const;
 
-  setCredentialsExample(serviceName: string): string {
+  override setCredentialsExample(serviceName: string): string {
     return `latchkey auth set ${serviceName} -H "Authorization: <token>"`;
   }
 

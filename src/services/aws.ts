@@ -275,7 +275,7 @@ export class Aws extends Service {
     'https://sts.amazonaws.com/?Action=GetCallerIdentity&Version=2011-06-15',
   ] as const;
 
-  setCredentialsExample(serviceName: string): string {
+  override setCredentialsExample(serviceName: string): string {
     return `latchkey auth set-nocurl ${serviceName} <access-key-id> <secret-access-key>`;
   }
 

@@ -9,7 +9,7 @@ export class Umami extends Service {
 
   readonly credentialCheckCurlArguments = ['https://api.umami.is/v1/websites'] as const;
 
-  setCredentialsExample(serviceName: string): string {
+  override setCredentialsExample(serviceName: string): string {
     return `latchkey auth set ${serviceName} -H "x-umami-api-key: <api-key>"`;
   }
 }
