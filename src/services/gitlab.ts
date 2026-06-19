@@ -9,7 +9,7 @@ export class Gitlab extends Service {
 
   readonly credentialCheckCurlArguments = ['https://gitlab.com/api/v4/user'] as const;
 
-  setCredentialsExample(serviceName: string): string {
+  override setCredentialsExample(serviceName: string): string {
     return `latchkey auth set ${serviceName} -H "PRIVATE-TOKEN: <token>"`;
   }
 }

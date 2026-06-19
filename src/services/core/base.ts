@@ -53,6 +53,70 @@ function isTimeoutError(error: Error): boolean {
   return error.name === 'TimeoutError';
 }
 
+/** Default timeout for Playwright element waits (8 seconds). */
+export const DEFAULT_TIMEOUT_MS = 8000;
+
+/**
+ * Get the first page from a browser context, throwing if none exists.
+ */
+export function getFirstPageOrThrow(context: BrowserContext): Page {
+  const page = context.pages()[0];
+  if (!page) {
+    throw new LoginFailedError('No page available in browser context.');
+  }
+  return page;
+}
+
+/**
+ * Assert that an extracted token is non-empty.
+ * Throws LoginFailedError with the service display name on failure.
+ */
+export function requireNonEmptyToken(
+  token: string | null,
+  serviceDisplayName: string
+): asserts token is string {
+  if (token === null || token === '') {
+    throw new LoginFailedError(`Failed to extract token from ${serviceDisplayName}.`);
+  }
+}
+
+/**
+ * Validate API credentials by making a curl call and checking a JSON response property.
+ *
+ * Runs the credential check curl arguments, parses the JSON response, and uses
+ * the provided predicate to determine validity.
+ */
+export function checkApiCredentialsViaJson(
+  service: Service,
+  apiCredentials: ApiCredentials,
+  isValid: (data: Record<string, unknown>) => boolean
+): ApiCredentialStatus {
+  let allCurlArgs: readonly string[];
+  try {
+    allCurlArgs = apiCredentials.injectIntoCurlCall([
+      '-s',
+      ...service.credentialCheckCurlArguments,
+    ]);
+  } catch (error) {
+    if (error instanceof ApiCredentialsUsageError) {
+      return ApiCredentialStatus.Missing;
+    }
+    throw error;
+  }
+
+  const result = runCaptured(allCurlArgs, 10);
+
+  try {
+    const data = JSON.parse(result.stdout) as Record<string, unknown>;
+    if (isValid(data)) {
+      return ApiCredentialStatus.Valid;
+    }
+    return ApiCredentialStatus.Invalid;
+  } catch {
+    return ApiCredentialStatus.Invalid;
+  }
+}
+
 /**
  * Abstract base class for services that latchkey can authenticate with.
  */
@@ -105,8 +169,13 @@ export abstract class Service {
    * Return an example showing how to set credentials for this service via the CLI.
    * The service name is passed as a parameter (not baked in) so the same example
    * can be reused for aliased services in the future.
+   *
+   * The default returns the most common pattern (Authorization: Bearer).
+   * Override for services with different auth schemes.
    */
-  abstract setCredentialsExample(serviceName: string): string;
+  setCredentialsExample(serviceName: string): string {
+    return `latchkey auth set ${serviceName} -H "Authorization: Bearer <token>"`;
+  }
 
   /**
    * Set credentials from arbitrary (non-curl) arguments.

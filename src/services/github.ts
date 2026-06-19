@@ -5,9 +5,13 @@
 import type { Response, BrowserContext } from 'playwright';
 import { ApiCredentials, AuthorizationBearer } from '../apiCredentials.js';
 import { generateLatchkeyAppName, typeLikeHuman } from '../playwrightUtils.js';
-import { Service, BrowserFollowupServiceSession, LoginFailedError } from './core/base.js';
-
-const DEFAULT_TIMEOUT_MS = 8000;
+import {
+  Service,
+  BrowserFollowupServiceSession,
+  DEFAULT_TIMEOUT_MS,
+  getFirstPageOrThrow,
+  requireNonEmptyToken,
+} from './core/base.js';
 
 // URL for creating a new personal access token (also used as login URL to trigger sudo)
 const GITHUB_NEW_TOKEN_URL = 'https://github.com/settings/tokens/new';
@@ -66,10 +70,7 @@ class GithubServiceSession extends BrowserFollowupServiceSession {
     context: BrowserContext,
     _oldCredentials?: ApiCredentials
   ): Promise<ApiCredentials | null> {
-    const page = context.pages()[0];
-    if (!page) {
-      throw new LoginFailedError('No page available in browser context.');
-    }
+    const page = getFirstPageOrThrow(context);
 
     await page.goto(GITHUB_NEW_TOKEN_URL);
 
@@ -97,9 +98,7 @@ class GithubServiceSession extends BrowserFollowupServiceSession {
     await tokenElement.waitFor({ timeout: DEFAULT_TIMEOUT_MS });
 
     const token = await tokenElement.textContent();
-    if (token === null || token === '') {
-      throw new LoginFailedError('Failed to extract token from GitHub.');
-    }
+    requireNonEmptyToken(token, 'GitHub');
 
     await page.close();
 
@@ -117,10 +116,6 @@ export class Github extends Service {
     'A personal access token with broad permissions is created during login.';
 
   readonly credentialCheckCurlArguments = ['https://api.github.com/user'] as const;
-
-  setCredentialsExample(serviceName: string): string {
-    return `latchkey auth set ${serviceName} -H "Authorization: Bearer <token>"`;
-  }
 
   override getSession(): GithubServiceSession {
     return new GithubServiceSession(this);

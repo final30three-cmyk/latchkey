@@ -8,10 +8,6 @@ export class Stripe extends Service {
   readonly info = 'https://docs.stripe.com/api.';
 
   readonly credentialCheckCurlArguments = ['https://api.stripe.com/v1/balance'] as const;
-
-  setCredentialsExample(serviceName: string): string {
-    return `latchkey auth set ${serviceName} -H "Authorization: Bearer <token>"`;
-  }
 }
 
 export const STRIPE = new Stripe();

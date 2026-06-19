@@ -5,9 +5,13 @@
 import type { Response, BrowserContext } from 'playwright';
 import { ApiCredentials, AuthorizationBearer } from '../apiCredentials.js';
 import { generateLatchkeyAppName, typeLikeHuman } from '../playwrightUtils.js';
-import { Service, BrowserFollowupServiceSession, LoginFailedError } from './core/base.js';
-
-const DEFAULT_TIMEOUT_MS = 8000;
+import {
+  Service,
+  BrowserFollowupServiceSession,
+  DEFAULT_TIMEOUT_MS,
+  getFirstPageOrThrow,
+  requireNonEmptyToken,
+} from './core/base.js';
 
 class DropboxServiceSession extends BrowserFollowupServiceSession {
   private isLoggedIn = false;
@@ -46,10 +50,7 @@ class DropboxServiceSession extends BrowserFollowupServiceSession {
     context: BrowserContext,
     _oldCredentials?: ApiCredentials
   ): Promise<ApiCredentials | null> {
-    const page = context.pages()[0];
-    if (!page) {
-      throw new LoginFailedError('No page available in browser context.');
-    }
+    const page = getFirstPageOrThrow(context);
 
     await page.goto('https://www.dropbox.com/developers/apps/create');
 
@@ -117,9 +118,7 @@ class DropboxServiceSession extends BrowserFollowupServiceSession {
     await tokenInput.waitFor({ timeout: DEFAULT_TIMEOUT_MS });
 
     const token = await tokenInput.getAttribute('data-token');
-    if (token === null || token === '') {
-      throw new LoginFailedError('Failed to extract token from Dropbox.');
-    }
+    requireNonEmptyToken(token, 'Dropbox');
 
     await page.close();
 
@@ -149,10 +148,6 @@ export class Dropbox extends Service {
     '--data',
     '{"query":"foo"}',
   ] as const;
-
-  setCredentialsExample(serviceName: string): string {
-    return `latchkey auth set ${serviceName} -H "Authorization: Bearer <token>"`;
-  }
 
   override getSession(): DropboxServiceSession {
     return new DropboxServiceSession(this);

@@ -10,10 +10,6 @@ export class Yelp extends Service {
   readonly credentialCheckCurlArguments = [
     'https://api.yelp.com/v3/businesses/search?location=NYC&limit=1',
   ] as const;
-
-  setCredentialsExample(serviceName: string): string {
-    return `latchkey auth set ${serviceName} -H "Authorization: Bearer <token>"`;
-  }
 }
 
 export const YELP = new Yelp();

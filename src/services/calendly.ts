@@ -12,10 +12,6 @@ export class Calendly extends Service {
     'Content-Type: application/json',
     'https://api.calendly.com/users/me',
   ] as const;
-
-  setCredentialsExample(serviceName: string): string {
-    return `latchkey auth set ${serviceName} -H "Authorization: Bearer <token>"`;
-  }
 }
 
 export const CALENDLY = new Calendly();

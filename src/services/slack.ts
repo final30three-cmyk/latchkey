@@ -5,8 +5,7 @@
 import type { Response } from 'playwright';
 import { z } from 'zod';
 import { ApiCredentialStatus, type ApiCredentials } from '../apiCredentials.js';
-import { runCaptured } from '../curl.js';
-import { Service, SimpleServiceSession } from './core/base.js';
+import { Service, SimpleServiceSession, checkApiCredentialsViaJson } from './core/base.js';
 
 /**
  * Slack-specific credentials (token + d cookie).
@@ -109,7 +108,7 @@ export class Slack extends Service {
 
   readonly credentialCheckCurlArguments = ['https://slack.com/api/auth.test'] as const;
 
-  setCredentialsExample(serviceName: string): string {
+  override setCredentialsExample(serviceName: string): string {
     return `latchkey auth set ${serviceName} -H "Authorization: Bearer xoxb-your-token"`;
   }
 
@@ -118,20 +117,7 @@ export class Slack extends Service {
   }
 
   override checkApiCredentials(apiCredentials: ApiCredentials): ApiCredentialStatus {
-    const result = runCaptured(
-      apiCredentials.injectIntoCurlCall(['-s', ...this.credentialCheckCurlArguments]),
-      10
-    );
-
-    try {
-      const data = JSON.parse(result.stdout) as { ok?: boolean };
-      if (data.ok) {
-        return ApiCredentialStatus.Valid;
-      }
-      return ApiCredentialStatus.Invalid;
-    } catch {
-      return ApiCredentialStatus.Invalid;
-    }
+    return checkApiCredentialsViaJson(this, apiCredentials, (data) => Boolean(data.ok));
   }
 }
 

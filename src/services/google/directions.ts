@@ -28,7 +28,7 @@ export class GoogleDirections extends Service {
     'https://routes.googleapis.com/directions/v2:computeRoutes',
   ] as const;
 
-  setCredentialsExample(serviceName: string): string {
+  override setCredentialsExample(serviceName: string): string {
     return `latchkey auth set-nocurl ${serviceName} <api-key>`;
   }
 

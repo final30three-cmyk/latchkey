@@ -10,9 +10,13 @@
 import type { Response, BrowserContext } from 'playwright';
 import { ApiCredentials, AuthorizationBearer } from '../apiCredentials.js';
 import { generateLatchkeyAppName } from '../playwrightUtils.js';
-import { Service, BrowserFollowupServiceSession, LoginFailedError } from './core/base.js';
-
-const DEFAULT_TIMEOUT_MS = 8000;
+import {
+  Service,
+  BrowserFollowupServiceSession,
+  DEFAULT_TIMEOUT_MS,
+  getFirstPageOrThrow,
+  requireNonEmptyToken,
+} from './core/base.js';
 
 const NOTION_INTEGRATIONS_URL = 'https://www.notion.so/profile/integrations/form/new-integration';
 
@@ -33,10 +37,7 @@ class NotionServiceSession extends BrowserFollowupServiceSession {
   }
 
   protected async performBrowserFollowup(context: BrowserContext): Promise<ApiCredentials | null> {
-    const page = context.pages()[0];
-    if (!page) {
-      throw new LoginFailedError('No page available in browser context.');
-    }
+    const page = getFirstPageOrThrow(context);
 
     await page.goto(NOTION_INTEGRATIONS_URL);
 
@@ -79,9 +80,7 @@ class NotionServiceSession extends BrowserFollowupServiceSession {
       await page.waitForTimeout(100);
     }
 
-    if (token === '') {
-      throw new LoginFailedError('Failed to extract token from Notion.');
-    }
+    requireNonEmptyToken(token || null, 'Notion');
 
     // Grant access.
     // This part of the flow is too annoying to automate without using the labels...
@@ -113,10 +112,6 @@ export class Notion extends Service {
     'Notion-Version: 2022-06-28',
     'https://api.notion.com/v1/users/me',
   ] as const;
-
-  setCredentialsExample(serviceName: string): string {
-    return `latchkey auth set ${serviceName} -H "Authorization: Bearer <token>"`;
-  }
 
   override getSession(): NotionServiceSession {
     return new NotionServiceSession(this);
