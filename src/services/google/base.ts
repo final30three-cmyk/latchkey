@@ -415,7 +415,7 @@ class GoogleServiceSession extends BrowserFollowupServiceSession {
     const allScopes = [...COMMON_SCOPES, ...this.config.scopes];
 
     try {
-      const { port, codePromise } = await startOAuthCallbackServer(
+      const { port, state, codePromise } = await startOAuthCallbackServer(
         LOGIN_TIMEOUT_MS,
         abortController.signal
       );
@@ -428,6 +428,7 @@ class GoogleServiceSession extends BrowserFollowupServiceSession {
       authUrl.searchParams.set('scope', allScopes.join(' '));
       authUrl.searchParams.set('access_type', 'offline');
       authUrl.searchParams.set('prompt', 'consent');
+      authUrl.searchParams.set('state', state);
 
       await page.goto(authUrl.toString());
 

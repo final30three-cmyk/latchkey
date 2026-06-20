@@ -16,25 +16,14 @@ import {
 // URL for creating a new personal access token (also used as login URL to trigger sudo)
 const GITHUB_NEW_TOKEN_URL = 'https://github.com/settings/tokens/new';
 
-// GitHub personal access token scopes to enable
+// GitHub personal access token scopes to enable (least-privilege set)
 const GITHUB_TOKEN_SCOPES = [
   'repo',
-  'workflow',
-  'write:packages',
-  'delete:packages',
+  'read:org',
   'gist',
   'notifications',
-  'admin:org',
-  'admin:repo_hook',
-  'admin:org_hook',
-  'user',
-  'delete_repo',
-  'write:discussion',
-  'admin:enterprise',
-  'read:audit_log',
-  'codespace',
-  'copilot',
-  'write:network_configurations',
+  'read:user',
+  'user:email',
   'project',
 ] as const;
 
@@ -113,7 +102,7 @@ export class Github extends Service {
   readonly loginUrl = GITHUB_NEW_TOKEN_URL;
   readonly info =
     'https://docs.github.com/en/rest. ' +
-    'A personal access token with broad permissions is created during login.';
+    'A personal access token with least-privilege scopes is created during login.';
 
   readonly credentialCheckCurlArguments = ['https://api.github.com/user'] as const;
 
